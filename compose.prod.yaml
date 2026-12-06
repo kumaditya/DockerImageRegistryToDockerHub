@@ -1,0 +1,59 @@
+services:
+
+  db:
+    image: mysql:8.4.11
+
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: spring_boot
+      MYSQL_USER: springuser
+      MYSQL_PASSWORD: springuser123
+
+    ports:
+      - "3307:3306"
+
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+    networks:
+      - spring-net
+
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent"
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+
+  app:
+    image: kum4730/spring-mysql-demo:1.0.0
+
+    environment:
+      DB_URL: "jdbc:mysql://db:3306/spring_boot?useSSL=false&allowPublicKeyRetrieval=true"
+      DB_USERNAME: springuser
+      DB_PASSWORD: springuser123
+
+    ports:
+      - "8081:8081"
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    networks:
+      - spring-net
+	  	
+    restart: unless-stopped
+
+
+volumes:
+  mysql-data:
+
+
+networks:
+  spring-net:
+    driver: bridge
